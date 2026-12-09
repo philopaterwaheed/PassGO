@@ -66,7 +66,7 @@ func loop(w *app.Window) error {
 
 	apiBaseURL := strings.TrimRight(os.Getenv("PASSGO_API_BASE_URL"), "/")
 	if apiBaseURL == "" {
-		apiBaseURL = "https://passgo.servebeer.com"
+		apiBaseURL = "https://pass-go.vercel.app"
 	}
 	apiClient := api.NewClient(apiBaseURL)
 	sessionStore := storage.NewSessionStore()

@@ -73,7 +73,6 @@ jobs:
             libxi-dev \
             libx11-xcb-dev \
             libvulkan-dev \
-            libwayland-egl1-mesa \
             libwayland-egl-backend-dev \
             libwayland-dev \
             libx11-dev \
@@ -126,6 +125,8 @@ jobs:
           java-version: "17"
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Install Android packages
         run: |
           yes | sdkmanager --licenses

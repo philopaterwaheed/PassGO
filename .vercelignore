@@ -1,0 +1,6 @@
+dist/
+screenshots/
+cmd/frontend/main.wasm
+.vscode/
+.github/
+.env

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -18,22 +20,31 @@ var (
 // Connect establishes a connection to MongoDB
 func Connect(uri, dbName string) error {
 	serverAPI := options.ServerAPI(options.ServerAPIVersion1)
-	opts := options.Client().ApplyURI(uri).SetServerAPIOptions(serverAPI)
+	opts := options.Client().
+		ApplyURI(uri).
+		SetServerAPIOptions(serverAPI).
+		SetServerSelectionTimeout(10 * time.Second).
+		SetMaxConnIdleTime(60 * time.Second)
+	if os.Getenv("VERCEL") != "" {
+		// Each serverless instance handles one request at a time; a large pool per instance exhausts Atlas connection limits.
+		opts.SetMaxPoolSize(5).SetMinPoolSize(0)
+	}
 
-	// Create a new client and connect to the server
-	var err error
-	client, err = mongo.Connect(opts)
+	newClient, err := mongo.Connect(opts)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("connect to MongoDB: %w", err)
 	}
 
-	// Send a ping to confirm a successful connection
-	if err := client.Ping(context.TODO(), readpref.Primary()); err != nil {
-		panic(err)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := newClient.Ping(ctx, readpref.Primary()); err != nil {
+		_ = newClient.Disconnect(context.Background())
+		return fmt.Errorf("ping MongoDB: %w", err)
 	}
 
+	client = newClient
 	database = client.Database(dbName)
-	fmt.Println("Pinged your deployment. You successfully connected to MongoDB!")
+	log.Println("Pinged your deployment. You successfully connected to MongoDB!")
 
 	return nil
 }
@@ -45,7 +56,7 @@ func Disconnect() error {
 	}
 
 	if err := client.Disconnect(context.TODO()); err != nil {
-		panic(err)
+		return fmt.Errorf("disconnect from MongoDB: %w", err)
 	}
 
 	log.Println("Successfully disconnected from MongoDB")

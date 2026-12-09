@@ -1,4 +1,12 @@
 {
   "outputDirectory": "web",
-  "framework": null
+  "framework": null,
+  "functions": {
+    "api/index.go": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" }
+  ]
 }

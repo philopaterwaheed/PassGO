@@ -127,7 +127,7 @@ Create a `.env` file or export the variables needed for your environment.
 | `SUPABASE_URL` | empty | Supabase project URL |
 | `SUPABASE_API_KEY` | empty | Supabase API key |
 | `PASSGO_PUBLIC_BASE_URL` | empty | Public URL used in auth/reset flows |
-| `PASSGO_API_BASE_URL` | `https://passgo.servebeer.com` | API base URL used by the frontend |
+| `PASSGO_API_BASE_URL` | `https://pass-go.vercel.app` | API base URL used by the frontend |
 | `UPSTASH_REDIS_URL` / `REDIS_URL` | empty | Optional Redis URL for rate limiting |
 | `RATE_LIMIT_REQUESTS` | `20` | Requests allowed per rate-limit window |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window size |

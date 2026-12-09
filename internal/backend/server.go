@@ -3,6 +3,10 @@ package backend
 import (
 	"context"
 	"log"
+	"net/http"
+	"os"
+	"sync"
+	"time"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -12,16 +16,27 @@ import (
 	"github.com/philopaterwaheed/passGO/internal/backend/middleware"
 )
 
-// Run starts the Gin HTTP server
-func Run() {
-	// Initialize MongoDB connection
-	if err := database.Connect(config.MongoURI, config.MongoDatabase); err != nil {
-		log.Fatalf("Failed to connect to MongoDB: %v", err)
-	}
-	defer database.Disconnect()
+var (
+	handlerMu sync.Mutex
+	handler   http.Handler
+)
 
-	// Initialize database indexes
-	ctx := context.Background()
+// Handler returns the initialized HTTP handler, connecting to MongoDB on first use.
+// It is safe to call on every request; a failed initialization is retried on the next call.
+func Handler() (http.Handler, error) {
+	handlerMu.Lock()
+	defer handlerMu.Unlock()
+
+	if handler != nil {
+		return handler, nil
+	}
+
+	if err := database.Connect(config.MongoURI, config.MongoDatabase); err != nil {
+		return nil, err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	userRepo := database.NewUserRepository()
 	if err := userRepo.CreateIndexes(ctx); err != nil {
 		log.Printf("Warning: Failed to create indexes: %v", err)
@@ -29,13 +44,32 @@ func Run() {
 		log.Println("Database indexes created successfully")
 	}
 
-	router := SetupRouter()
-	router.Run(":" + config.Port)
+	handler = SetupRouter()
+	return handler, nil
+}
+
+// Run starts the Gin HTTP server
+func Run() {
+	h, err := Handler()
+	if err != nil {
+		log.Fatalf("Failed to initialize backend: %v", err)
+	}
+	defer database.Disconnect()
+
+	if err := http.ListenAndServe(":"+config.Port, h); err != nil {
+		log.Fatalf("Server stopped: %v", err)
+	}
 }
 
 // SetupRouter configures and returns the Gin router
 func SetupRouter() *gin.Engine {
+	if config.Environment == "production" || os.Getenv("VERCEL") != "" {
+		gin.SetMode(gin.ReleaseMode)
+	}
 	router := gin.Default()
+	if os.Getenv("VERCEL") != "" {
+		router.TrustedPlatform = "X-Real-Ip"
+	}
 
 	// CORS configuration
 	corsConfig := cors.DefaultConfig()
